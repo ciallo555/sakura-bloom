@@ -95,13 +95,18 @@ SPRITES = {
 }
 
 
+def pixel_sprite(colors, rows):
+    if len(rows) != 16 or max(map(len, rows)) > 16:
+        raise ValueError(f"Sprite exceeds the inventory grid: {rows}")
+    sprite = Image.new("RGBA", (16, 16))
+    palette = {key: ImageColor.getrgb(color) + (255,) for key, color in colors.items()}
+    for y, row in enumerate(rows):
+        for x, pixel in enumerate(row):
+            if pixel != ".":
+                sprite.putpixel((x, y), palette[pixel])
+    return sprite
+
+
 def draw_charms(texture):
     for name, (colors, rows) in SPRITES.items():
-        assert len(rows) == 16 and max(map(len, rows)) <= 16, name
-        sprite = Image.new("RGBA", (16, 16))
-        palette = {key: ImageColor.getrgb(color) + (255,) for key, color in colors.items()}
-        for y, row in enumerate(rows):
-            for x, pixel in enumerate(row):
-                if pixel != ".":
-                    sprite.putpixel((x, y), palette[pixel])
-        texture("item", name, sprite)
+        texture("item", name, pixel_sprite(colors, rows))

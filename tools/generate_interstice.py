@@ -3,6 +3,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 from generate_resources import CORE_OUTPUT, MOD, asset, datum
 from interstice_layouts import build_quarters, build_sanctums
+from interstice_keeps import build_keeps
 
 M = MOD + ":"
 DISTRICTS = {
@@ -25,12 +26,12 @@ def district_data():
             "spawners":{"monster":spawns(hostile),"creature":spawns(peaceful)}, "spawn_costs":{},
         })
         datum("worldgen/structure/"+theme+"_sanctum", {
-            "type":M+"interstice_sanctum","template":M+"interstice/"+theme+"_sanctum",
+            "type":M+"interstice_sanctum","template":M+"interstice/"+theme+"_keep",
             "biomes":[M+name], "step":"surface_structures","terrain_adaptation":"none","spawn_overrides":{},
         })
     datum("worldgen/structure_set/interstice_sanctums",{
         "structures":[{"structure":M+t+"_sanctum","weight":1} for t in DISTRICTS],
-        "placement":{"type":"minecraft:random_spread","spacing":8,"separation":3,"salt":30691183},
+        "placement":{"type":"minecraft:random_spread","spacing":12,"separation":6,"salt":30691183},
     })
     datum("worldgen/configured_feature/interstice_quarter",{"type":M+"interstice_quarter","config":{}})
     datum("worldgen/placed_feature/interstice_quarter",{"feature":M+"interstice_quarter","placement":[]})
@@ -88,7 +89,7 @@ def wisp_sprite():
 
 
 def fan_sprite():
-    from interstice_art import maple_fan
+    from adventure_sprites import maple_fan
     im=maple_fan()
     dest=CORE_OUTPUT/f"assets/{MOD}/textures/item/kamikakushi.png"
     dest.parent.mkdir(parents=True,exist_ok=True)
@@ -105,5 +106,6 @@ if __name__=="__main__":
     district_data()
     build_quarters()
     build_sanctums()
+    build_keeps()
     fan_sprite()
     wisp_sprite()

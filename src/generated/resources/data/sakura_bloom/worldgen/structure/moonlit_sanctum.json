@@ -1,6 +1,6 @@
 {
   "type": "sakura_bloom:interstice_sanctum",
-  "template": "sakura_bloom:interstice/moonlit_sanctum",
+  "template": "sakura_bloom:interstice/moonlit_keep",
   "biomes": [
     "sakura_bloom:moonlit_harbor"
   ],

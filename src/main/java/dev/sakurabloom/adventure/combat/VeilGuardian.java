@@ -4,6 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,9 +26,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class VeilGuardian extends Monster {
+    private static final EntityDataAccessor<Boolean> MATERIALIZING =
+        SynchedEntityData.defineId(VeilGuardian.class, EntityDataSerializers.BOOLEAN);
     final Sanctum theme;
     private final ServerBossEvent bar;
     private BlockPos altar;
+    private int invocationTicks;
     private int recovery = 65, charge;
     // An attack is locked to these coordinates throughout its warning.
     private Vec3 origin = Vec3.ZERO, forward = Vec3.ZERO;
@@ -56,7 +62,45 @@ public final class VeilGuardian extends Monster {
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
-    void bindAltar(BlockPos pos) {
+    void beginInvocation(BlockPos pos) {
+        bindAltar(pos);
+        invocationTicks = Invocation.DURATION;
+        setMaterializing(true);
+    }
+
+    private void setMaterializing(boolean active) {
+        getEntityData().set(MATERIALIZING, active);
+        setNoAi(active);
+        setInvulnerable(active);
+        bar.setVisible(!active);
+    }
+
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(MATERIALIZING, false);
+    }
+
+    @Override public boolean isInvisible() {
+        return getEntityData().get(MATERIALIZING) || super.isInvisible();
+    }
+
+    @Override public boolean isPushable() {
+        return !getEntityData().get(MATERIALIZING) && super.isPushable();
+    }
+
+    @Override public void tick() {
+        super.tick();
+        if (invocationTicks > 0 && level() instanceof ServerLevel server) {
+            invocationTicks--;
+            Invocation.animate(server, altar, theme, Invocation.DURATION - invocationTicks);
+            if (invocationTicks == 0) {
+                setMaterializing(false);
+                playSound(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.2f, .78f);
+            }
+        }
+    }
+
+    private void bindAltar(BlockPos pos) {
         altar = pos.immutable();
         setPersistenceRequired();
         restrictTo(pos, 12);
@@ -64,12 +108,19 @@ public final class VeilGuardian extends Monster {
 
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if (invocationTicks > 0) tag.putInt("InvocationTicks", invocationTicks);
         if (altar != null) tag.putLong("RitualAltar", altar.asLong());
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("RitualAltar")) bindAltar(BlockPos.of(tag.getLong("RitualAltar")));
-        if (bar != null) bar.setName(getDisplayName());
+        if (bar != null) {
+            bar.setName(getDisplayName());
+            if (altar != null && tag.getInt("InvocationTicks") > 0) {
+                invocationTicks = Math.min(Invocation.DURATION, tag.getInt("InvocationTicks"));
+                setMaterializing(true);
+            }
+        }
     }
     @Override public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);

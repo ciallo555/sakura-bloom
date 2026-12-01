@@ -100,11 +100,29 @@ public final class SpiritJourneyTest {
                     new net.minecraft.world.level.levelgen.structure.BoundingBox(cx*16,0,cz*16,cx*16+15,127,cz*16+15), chunk.getPos());
             }
         }
-        var pos = new BlockPos(bounds.minX()+16,bounds.minY()+24,bounds.minZ()+16);
+        var origin = new BlockPos(bounds.minX(),bounds.minY(),bounds.minZ());
+        var pos = origin.offset(29,15,24);
         test.assertTrue(level.getBlockState(pos).is(theme.altar.get()), "Missing natural altar at "+pos);
         test.assertTrue(level.getBlockState(pos.below()).isFaceSturdy(level,pos.below(),Direction.UP),"Floating central altar");
-        test.assertFalse(level.getBlockEntity(pos.offset(-4,0,4)) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity,
-            "Unexpected chest inside boss room");
+        for (var block : BlockPos.betweenClosed(origin.offset(12,15,8), origin.offset(46,25,36))) {
+            test.assertFalse(level.getBlockEntity(block) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity,
+                "Unexpected chest inside the main keep");
+        }
+        for (int x : new int[]{7,51}) {
+            var chestPos = origin.offset(x,15,50);
+            test.assertTrue(level.getBlockEntity(chestPos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest
+                && chest.getLootTable() != null && chest.getLootTable().location().equals(SakuraBloom.id("chests/lantern_wayhouse")),
+                "Missing side hall reward at "+chestPos);
+            test.assertTrue(level.getBlockState(chestPos.above()).isAir()
+                && level.getBlockState(chestPos.south()).isFaceSturdy(level,chestPos.south(),Direction.NORTH), "Chest access or backing");
+        }
+        for (int x : new int[]{19,39}) {
+            for (int n=0; n<10; n++) {
+                var tread = origin.offset(x,5+n,32+n);
+                test.assertTrue(level.getBlockState(tread).is(Blocks.POLISHED_DEEPSLATE_STAIRS)
+                    && level.getBlockState(tread.above()).isAir() && level.getBlockState(tread.above(2)).isAir(), "Blocked castle stair at "+tread);
+            }
+        }
         var player = FakePlayerFactory.getMinecraft(level);
         player.setGameMode(GameType.SURVIVAL);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(theme.seal.get(),2));

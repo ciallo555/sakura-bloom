@@ -1,6 +1,6 @@
 {
   "type": "sakura_bloom:interstice_sanctum",
-  "template": "sakura_bloom:interstice/vermilion_sanctum",
+  "template": "sakura_bloom:interstice/vermilion_keep",
   "biomes": [
     "sakura_bloom:vermilion_bridges"
   ],

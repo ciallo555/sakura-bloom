@@ -2,7 +2,6 @@ package dev.sakurabloom.adventure.realm;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
@@ -28,11 +27,12 @@ final class SanctumStructure extends Structure {
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
         var chunk = ctx.chunkPos();
         var ward = FloatingWard.containing(ctx.seed(), chunk.getMinBlockX(), chunk.getMinBlockZ());
-        var corner = ward.corner();
         var manager = ctx.structureTemplateManager();
         var element = StructurePoolElement.single(template.toString()).apply(StructureTemplatePool.Projection.RIGID);
         var rotation = Rotation.NONE;
-        return Optional.of(new GenerationStub(corner.offset(16, 23, 16), pieces -> pieces.addPiece(
+        var size = element.getSize(manager, rotation);
+        var corner = ward.center().offset(-size.getX() / 2, -4, -size.getZ() / 2);
+        return Optional.of(new GenerationStub(ward.center(), pieces -> pieces.addPiece(
             new PoolElementStructurePiece(manager, element, corner, 0, rotation, element.getBoundingBox(manager, corner, rotation),
                 LiquidSettings.IGNORE_WATERLOGGING))));
     }

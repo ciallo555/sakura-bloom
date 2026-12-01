@@ -1,7 +1,9 @@
 """Generate the interstice's four ritual sets, rewards and original pixel art."""
 from pathlib import Path
 import json
-from interstice_art import sprite, guardian_skin, altar_skin
+from adventure_sprites import sprite
+from interstice_art import altar_skin
+from spirit_models import guardian
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "src/generated/resources"
@@ -77,13 +79,13 @@ def generate():
             lang("item.sakura_bloom."+id_,zh,name)
             parent = "minecraft:item/handheld" if kind=="blade" else "minecraft:item/generated"
             dump(ASSETS/f"models/item/{id_}.json",{"parent":parent,"textures":{"layer0":MOD+"item/"+id_}})
-            img(ASSETS/f"textures/item/{id_}.png",sprite(kind,i,p))
+            img(ASSETS/f"textures/item/{id_}.png",sprite(kind,i))
         for n,pair in enumerate(EFFECTS[i],1): lang(f"item.sakura_bloom.{charm}.effect.{n}",*pair)
         lang(f"item.sakura_bloom.{family}_blade.effect",*BLADE_EFFECTS[i])
         altar=family+"_altar"
         lang("block.sakura_bloom."+altar,cn+"降灵台",en+" Invocation Altar")
         lang(f"entity.sakura_bloom.{family}_guardian",boss,eb)
-        img(ASSETS/f"textures/entity/{family}_guardian.png",guardian_skin(i,p))
+        guardian(family)
         for face in ("top","side"):
             stone=altar_skin(i,face)
             img(ASSETS/f"textures/block/{altar}_{face}.png",stone)
@@ -112,11 +114,11 @@ def generate():
         dump(DATA/f"loot_table/entities/{family}_guardian.json",{"type":"minecraft:entity","pools":[
              pool(stack(heart,1,2)),pool(stack(MOD+family+"_blade"))]})
     lang("entity.sakura_bloom.veil_sentinel","巡殿傀","Sanctum Sentinel")
-    img(ASSETS/"textures/entity/veil_sentinel.png",guardian_skin(4,["#302d39","#514656","#74636a","#a78776","#d3b090","#ffe3a6"]))
-    lang("ritual.sakura_bloom.hint","双手空着点亮分殿祭台四周的花见灯，再持印右键祭台。",
-         "With both hands empty, light the four Hanami Lanterns around the matching altar, then use the seal on it.")
+    guardian("veil")
+    lang("ritual.sakura_bloom.hint","双手空着点亮主殿祭台四周的花见灯，再持印右键祭台。",
+         "With both hands empty, light the four Hanami Lanterns around the altar in the main keep, then use the seal on it.")
     for code, zh, en in [
-        ("location","此印只回应隙间的对应分殿。","This seal answers only within its Interstice sanctum."),
+        ("location","此印只回应隙间对应城郭的主殿祭台。","This seal answers only at the matching main keep in the Interstice."),
         ("peaceful","和平难度下，守护者仍在沉睡。","The guardian sleeps on Peaceful difficulty."),
         ("occupied","殿内已有守护者。","A guardian is already present."),
         ("lamps","请双手空着，点亮祭台四周的四盏花见灯。","Light all four Hanami Lanterns by hand.")]:
@@ -125,8 +127,8 @@ def generate():
         ("night_watch",None,"sakura_talisman","樱林夜巡","夜里的樱林会留下樱札。带一张去神社，向巫女问问它的用处。","Grove Night Watch","Bring a sakura talisman to a shrine. Speak with the maiden or make an offering."),
         ("inner_pockets","night_watch","knotwork_pouch","结中藏玉","打开百结锦囊，旋转旅饰并排入锦格。","Room for a Charm","Open a Knotwork Pouch and fit your charms into its woven grid."),
         ("beyond_the_veil","night_watch","kamikakushi","红叶引路","完成一轮巫女委托。挥动红叶扇，踏入永夜的隙间。","A Maple Leaf Opens the Way","Complete a maiden's commission cycle. Wave the maple fan to cross into the Interstice."),
-        ("four_candles","beyond_the_veil","moonlit_seal","四灯降灵","在对应分殿点亮四方花见灯，将降灵印献于中央祭台。","The Four Vigil Lights","Light the four Hanami Lanterns at a matching sanctum, then offer its seal at the central altar."),
-        ("keeper_falls","four_candles","ashen_core","殿前破晓","击败一位分殿守护者，取其核心制作旅饰或强化钻石剑。","Dawn at the Sanctum","Defeat a sanctum guardian. Use its heart to craft a relic or reforge a diamond sword."),
+        ("four_candles","beyond_the_veil","moonlit_seal","四灯降灵","在对应城郭的主殿点亮四方花见灯，将降灵印献于中央祭台。","The Four Vigil Lights","Light the four Hanami Lanterns in the matching main keep, then offer its seal at the central altar."),
+        ("keeper_falls","four_candles","ashen_core","殿前破晓","击败一位主殿守护者，取其核心制作旅饰或强化钻石剑。","Dawn at the Keep","Defeat a guardian of the main keep. Use its heart to craft a relic or reforge a diamond sword."),
     ]
     for key,parent,icon,cn,desc,en,edesc in milestones:
         name = "advancements.sakura_bloom."+key

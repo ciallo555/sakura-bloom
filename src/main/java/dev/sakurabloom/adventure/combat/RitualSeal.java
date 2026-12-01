@@ -3,7 +3,6 @@ package dev.sakurabloom.adventure.combat;
 import dev.sakurabloom.SakuraBloom;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -53,15 +52,16 @@ final class RitualSeal extends Item {
         var boss = theme.guardian.get().create(server);
         if (boss == null) return InteractionResult.FAIL;
         boss.moveTo(pos.getX()+0.5, pos.getY()+1, pos.getZ()+0.5, 0, 0);
-        if (!server.noCollision(boss) || !server.addFreshEntity(boss)) return InteractionResult.FAIL;
-        boss.bindAltar(pos);
+        if (!server.noCollision(boss)) return InteractionResult.FAIL;
+        boss.beginInvocation(pos);
+        if (!server.addFreshEntity(boss)) return InteractionResult.FAIL;
         boss.setTarget(ctx.getPlayer());
         ctx.getItemInHand().consume(1, ctx.getPlayer());
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             var lamp = pos.relative(dir, 2);
             server.setBlockAndUpdate(lamp, server.getBlockState(lamp).setValue(BlockStateProperties.LIT,false));
         }
-        server.sendParticles(ParticleTypes.CHERRY_LEAVES, boss.getX(), boss.getY()+2, boss.getZ(), 45, 1, 1.1, 1, 0.07);
+        Invocation.animate(server, pos, theme, 0);
         server.playSound(null, pos, SoundEvents.BELL_RESONATE, SoundSource.HOSTILE, 1.2F, 0.75F);
         return InteractionResult.CONSUME;
     }

@@ -1,6 +1,6 @@
 """Draw the brocade pouch icons and the sewn lining of the storage screen."""
 from pathlib import Path
-from interstice_art import pouch
+from adventure_sprites import pouch
 
 TEXTURES = Path(__file__).resolve().parents[1] / "src/main/resources/assets/sakura_bloom/textures"
 

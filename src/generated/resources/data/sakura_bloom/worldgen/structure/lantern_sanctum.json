@@ -1,6 +1,6 @@
 {
   "type": "sakura_bloom:interstice_sanctum",
-  "template": "sakura_bloom:interstice/lantern_sanctum",
+  "template": "sakura_bloom:interstice/lantern_keep",
   "biomes": [
     "sakura_bloom:lantern_gallery"
   ],

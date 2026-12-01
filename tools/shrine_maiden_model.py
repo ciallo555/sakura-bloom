@@ -1,182 +1,168 @@
-"""Author the shrine maiden's YSM/Bedrock geometry, box-UV silk atlas and animation pack.
-
-All parts are expressed in 1/32 block units. The shrine renderer uses this very main.json.
-Run python tools/shrine_maiden_model.py to rebuild the assets and portable YSM zip.
-"""
-from pathlib import Path
+"""Build the shared NPC and player shrine keeper: Bedrock per-face UVs and original silk artwork."""
 from io import BytesIO
-from random import Random
+from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import json
-from PIL import Image, ImageDraw
+from PIL import Image
+from maiden_silk import tile
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / "src/generated/resources/assets/sakura_bloom"
-PACK = ASSETS / "ysm/shrine_maiden"
-SKIN = ("#b67e72", "#dca38c", "#edc4aa", "#ffe0c7")
-HAIR = ("#322938", "#493447", "#654654", "#86616c")
-VERMILION = ("#733446", "#a34854", "#c96365", "#e48a79")
-PAPER = ("#ae9b9e", "#d6c6bf", "#ede3d3", "#fff3db")
-GOLD = ("#836048", "#bd8a52", "#e7bc78", "#ffdf9b")
-PINK = ("#a24f69", "#d28194", "#f0adad", "#ffded1")
-INDIGO = ("#443946", "#685265", "#907182", "#be9ba4")
-COLORS = {"skin":SKIN,"face":SKIN,"hair":HAIR,"bang":HAIR,"obi":VERMILION,"skirt":VERMILION,
-          "coat":PAPER,"sleeve":PAPER,"collar":PAPER,"white":PAPER,"sandal":GOLD,"ribbon":VERMILION,
-          "gold":GOLD,"petal":PINK,"plum":INDIGO,"rope":GOLD,"tabi":PAPER,"iris":INDIGO}
+PACK = ROOT / "src/generated/resources/assets/sakura_bloom/ysm/shrine_maiden"
+ATLAS = 1024
+DENSITY = 4
 
 
 class Maiden:
     def __init__(self):
-        self.atlas = Image.new("RGBA", (256,256))
-        self.pos = [1,1,0]
+        self.atlas = Image.new("RGBA", (ATLAS, ATLAS))
+        self.cursor = (1, 1, 0)
         self.bones = []
         self.by_name = {}
         self.regions = {}
 
     def bone(self, name, parent, pivot, rotation=None):
-        node={"name":name,"pivot":list(pivot)}
-        if parent: node["parent"]=parent
-        if rotation: node["rotation"]=rotation
+        node = {"name": name, "pivot": list(pivot)}
+        if parent: node["parent"] = parent
+        if rotation: node["rotation"] = list(rotation)
         self.bones.append(node)
         self.by_name[name] = node
 
     def material(self, kind, size):
-        w,h,d = size
-        key=kind,w,h,d
+        # A UV net with explicit texel extents lets small facial features retain their shape
+        # on both the Bedrock model and the client-side Minecraft mesh.
+        w,h,d = (max(1,round(n*DENSITY)) for n in size)
+        key = kind,w,h,d
         if key in self.regions: return self.regions[key]
-        width,height=(w+d)*2,h+d
-        x,y,band=self.pos
-        if x+width>=256: x,y,band=1,y+band+1,0
-        assert y+height<=256, key
-        self.pos=[x+width+1,y,max(band,height)]
-        self.regions[key]=[x,y]
-        # Paint the six faces locally so the collar, skirt hem and eyes land on the intended polygons.
-        faces=[(d,0,w,d,"top"),(d+w,0,w,d,"bottom"),(0,d,d,h,"side"),
-               (d,d,w,h,"front"),(d+w,d,d,h,"side"),(2*d+w,d,w,h,"back")]
-        for a,b,s,t,face in faces:
-            tile=face_tile(kind,s,t,face)
-            self.atlas.paste(tile,(x+a,y+b))
-        return [x,y]
+        x,y,band = self.cursor
+        width,height = 2*(w+d),h+d
+        if x+width >= ATLAS: x,y,band = 1,y+band+1,0
+        if y+height >= ATLAS: raise ValueError("Keeper texture atlas is full")
+        self.cursor = x+width+1,y,max(band,height)
+        regions = {}
+        for face,dx,dy,fw,fh in (("up",d,0,w,d),("down",d+w,0,w,d),
+            ("east",0,d,d,h),("north",d,d,w,h),("west",d+w,d,d,h),("south",2*d+w,d,w,h)):
+            self.atlas.paste(tile(kind,fw,fh,face),(x+dx,y+dy))
+            regions[face] = {"uv":[x+dx,y+dy],"uv_size":[fw,fh]}
+        self.regions[key] = regions
+        return regions
 
-    def box(self,bone,origin,size,material):
-        assert min(size)>0
-        self.by_name[bone].setdefault("cubes",[]).append(dict(origin=list(origin),size=list(size),uv=self.material(material,size)))
+    def box(self,bone,origin,size,kind):
+        self.by_name[bone].setdefault("cubes", []).append({
+            "origin":list(origin), "size":list(size), "uv":self.material(kind,size)})
 
     def geometry(self,identifier,bones):
         return {"format_version":"1.12.0","minecraft:geometry":[{
-            "description":{"identifier":"geometry.sakura_bloom."+identifier,"texture_width":256,"texture_height":256,
+            "description":{"identifier":"geometry.sakura_bloom."+identifier,"texture_width":ATLAS,"texture_height":ATLAS,
                            "visible_bounds_width":4,"visible_bounds_height":5,"visible_bounds_offset":[0,1.5,0]},
             "bones":bones}]}
 
 
-def blossom(draw,x,y,palette):
-    a,b,c,d=palette
-    for px,py in ((0,-1),(-1,0),(1,0),(-1,1),(1,1)):
-        draw.point((x+px,y+py),fill=c)
-    draw.point((x,y),fill=d)
-
-
-def face_tile(kind,w,h,face):
-    palette=COLORS[kind]
-    dark,shade,base,light=palette
-    im=Image.new("RGB",(w,h),shade if face in ("bottom","side") else base)
-    d=ImageDraw.Draw(im)
-    rng=Random(sum(map(ord,kind+face))*31+w*17+h)
-    if kind in ("hair","bang"):
-        d.rectangle((0,0,w-1,h-1),fill=shade)
-        for x in range(0,w,2):
-            y=rng.randrange(max(1,h//3))
-            d.line((x,y,x,max(y,h-rng.randrange(1,max(h//2,2)))),fill=rng.choice((dark,base)))
-        if h>4: d.line((1,h//3,min(w-1,3),h//3),fill=light)
-    elif kind=="face" and face=="front":
-        d.rectangle((0,0,w-1,2),fill=HAIR[1])
-        for x in (2,w-5):
-            d.line((x,4,x+2,4),fill="#754754")
-            d.rectangle((x,6,x+2,8),fill="#fff1dc")
-            d.line((x,6,x+2,6),fill=HAIR[0])
-            d.point((x+1,7),fill="#5d4051"); d.point((x+1,8),fill="#b57b77");d.point((x+2,7),fill="#ffe5c4")
-        d.line((1,9,3,9),fill="#e8a9a0")
-        d.line((w-4,9,w-2,9),fill="#e8a9a0")
-        d.point((w//2,10),fill="#d09481"); d.line((w//2-1,h-2,w//2,h-2),fill="#b97c78")
-    elif kind in ("skirt","obi","ribbon","sleeve","coat","tabi","collar"):
-        for k in range(w*h//22):
-            x=rng.randrange(w);y=rng.randrange(h)
-            d.line((x,y,x,min(h-1,y+1)),fill=shade if face!="side" else base)
-        if kind in ("skirt","sleeve","ribbon") and face not in ("bottom","top"):
-            for x in range(1,w,4):
-                d.line((x,h//3,x,h-3),fill=shade)
-            d.line((0,h-2,w-1,h-2),fill=GOLD[2] if kind=="skirt" else VERMILION[1])
-            if w>=5 and h>=6:
-                blossom(d,w-3,h-5,PINK if kind!="ribbon" else GOLD)
-        if kind=="obi":
-            d.line((0,h//2,w-1,h//2),fill=GOLD[2]); d.line((0,0,w-1,0),fill=dark)
-        if kind=="coat" and face=="front":
-            for k in range(min(w,h)):
-                d.line((k,k,k,k+1),fill=VERMILION[1])
-                if k < w//2: d.line((w-k-1,k,w-k-1,k+1),fill=VERMILION[2])
-        if kind=="collar" and face in ("front","back"):
-            d.line((0,0,w-1,0),fill=VERMILION[2])
-    else:
-        d.line((0,0,w-1,0),fill=light); d.line((0,h-1,w-1,h-1),fill=shade)
-        if kind in ("rope","sandal"):
-            for k in range(-h,w,4): d.line((k,0,k+h,h),fill=shade)
-    return im
-
-
 def build():
-    m=Maiden()
-    bone,box=m.bone,m.box
+    m = Maiden()
+    bone,box = m.bone,m.box
     bone("Root",None,(0,0,0))
     bone("Body","Root",(0,24,0))
-    bone("Head","Body",(0,43,0))
-    box("Body",(-6,23,-4),(12,20,8),"coat")
-    box("Body",(-6.5,22,-4.5),(13,5,9),"obi")
-    box("Body",(-2,22.7,-5.3),(4,3,1),"gold")
-    box("Body",(-3,22.2,4.5),(6,5,3),"ribbon")
-    box("Head",(-6,43,-5),(12,13,11),"face")
-    box("Head",(-6.5,55,-5.4),(13,3,12),"hair")
-    box("Head",(-6.5,43,4.5),(13,13,3),"hair")
-    for side,sign in (("Left",1),("Right",-1)):
-        def span(x,w): return x if sign==1 else -x-w
-        # Long divided bangs leave the eyebrows and eyes readable from a distance.
-        box("Head",(span(4.4,2),46,-5.6),(2,10,3),"bang")
-        box("Head",(span(2,3),52.6,-5.6),(3,4,2),"bang")
-        box("Head",(span(.1,2),54,-5.7),(2,3,2),"bang")
-        bone(side+"Lock","Head",(sign*6,50,2),[1,0,sign*4])
-        box(side+"Lock",(span(5,3),37,1),(3,14,4),"hair")
-        box(side+"Lock",(span(5.4,2),34.5,2),(2,4,3),"hair")
-        # Bunched sleeves hung from narrow shoulders, embroidered long cuffs.
-        arm=side+"Arm"; fore=side+"ForeArm"
-        bone(arm,"Body",(sign*6,41,0),[0,0,sign*5])
-        box(arm,(span(5.8,4),32,-2),(4,10,5),"coat")
-        box(arm,(span(5.25,5),31.5,-2.6),(5,4,6),"collar")
-        bone(fore,arm,(sign*8,33,0))
-        box(fore,(span(5.4,6),25,-3.2),(6,9,7),"sleeve")
-        box(fore,(span(6.25,4),23,-2),(4,3,4),"skin")
-        bone(side+"HandLocator",fore,(sign*8,23,0))
+    bone("Head","Body",(0,42,0))
+    box("Body",(-4.8,24,-2.8),(9.6,16,5.6),"bodice")
+    box("Body",(-2.3,39,-1.8),(4.6,4,4.2),"skin")
+    box("Body",(-5.1,21.7,-3.4),(10.2,5,6.8),"obi")
+    box("Body",(-2.6,23.1,-3.9),(5.2,.7,.8),"filigree")
+    box("Body",(-.85,22.8,-4.3),(1.7,1.5,.65),"petal")
+    box("Body",(-2,23,3.3),(4,3.7,1.7),"bow")
+
+    # Rounder hairline wraps an inset jaw, with five asymmetrical locks over the brow.
+    box("Head",(-7.5,44.7,-5.4),(15,10.5,10.4),"face")
+    box("Head",(-7.0,42.9,-5.33),(14,1.8,10.1),"jaw")
+    box("Head",(-6.48,42.2,-5.12),(12.96,.7,9.6),"chin")
+    box("Head",(-7.7,52.4,-5.5),(15.4,4.4,11.6),"pearl")
+    box("Head",(-6.4,56,-4.4),(12.8,1.35,9.4),"pearl")
+    box("Head",(-7.7,43.4,3.9),(15.4,11.5,3.3),"underside")
+    for index,(px,py,width,length,angle) in enumerate((
+            (-5.8,55.5,2.25,6.1,-12),(-3.8,55.9,2.9,5.1,-10),(-1.3,56,3,5.7,-8),
+            (1.2,56,2.5,4.8,9),(3.4,55.8,2.8,5.6,14),(5.8,55.5,2.2,6.3,15))):
+        name="Forelock"+str(index)
+        bone(name,"Head",(px,py,-4.7),(1,0,angle))
+        box(name,(px-width/2,py-length,-5.99),(width,length,1.6),"fringe")
+        box(name,(px-width*.34,py-length-.68,-5.92),(width*.68,1,1.35),"fringe")
+
+    bone("BackHair","Head",(0,52,4.2),(3,0,0))
+    box("BackHair",(-6.8,30,4.65),(13.6,22.4,3.2),"pearl")
+    box("BackHair",(-5.6,25.4,5.4),(11.1,6,2.7),"pearl")
+    box("BackHair",(-3.3,22.9,5.7),(6.6,3.2,2.2),"pearl")
+
+    for side,s in (("Left",1),("Right",-1)):
+        def span(x,width): return x if s==1 else -x-width
+        def part(name,x,y,z,w,h,d,mat):
+            box(name,(span(x,w),y,z),(w,h,d),mat)
+        def joint(name,parent,x,y,z,rx=0,ry=0,rz=0):
+            bone(name,parent,(s*x,y,z),(rx,s*ry,s*rz))
+        lock=side+"Lock"
+        joint(lock,"Head",6.5,53.1,-1.8,2,-3,1)
+        part(lock,6.0,42.5,-4.35,2.5,11.8,3.65,"pearl")
+        part(lock,6.65,39.1,-4.05,2.05,4.3,3.1,"pearl")
+        part(lock,7.02,37.65,-3.8,1.35,2.1,2.15,"fringe")
+        plume=side+"Fall"
+        joint(plume,"BackHair",6.8,51.8,3.1,4,-3,1)
+        part(plume,6.1,39.2,2.1,3.5,12.8,4.05,"pearl")
+        part(plume,7.45,32,2.5,3.9,8.35,3.55,"pearl")
+        part(plume,8.65,26.5,2.85,3.5,6.5,3,"pearl")
+        part(plume,9.4,23.8,3.4,2.15,3.15,2.35,"pearl")
+
+        # Flat folded silk loops and asymmetric long ribbon ends sit above each ear.
+        for j,(dx,ang) in enumerate(((-1.14,-26),(1.14,28))):
+            name=side+"Bow"+str(j)
+            joint(name,"Head",6+dx,53.35,-5.95,0,-8,ang)
+            part(name,5.15+dx,52.83,-6.5,.63,2.05,.72,"bow")
+            part(name,5.15+dx,54.45,-6.52,1.85,.62,.72,"crimson")
+            part(name,6.4+dx,52.83,-6.52,.62,2.05,.72,"bow")
+            part(name,5.6+dx,52.65,-6.52,1.05,.56,.72,"bow")
+        part("Head",5.65,52.7,-6.62,1.2,1.12,.85,"bow")
+        joint(side+"Ribbon","Head",6.8,52.3,-3.2,0,0,6)
+        part(side+"Ribbon",6.5,46.5,-3.76,.75,6,.75,"petal")
+        part(side+"Ribbon",6.65,45.4,-3.82,.5,1.2,.6,"filigree")
+
+        # The short formal over-robe reveals the crossed white collar and a woven stole.
+        panel=side+"Vest"
+        joint(panel,"Body",3.7,39.8,-2.5,0,0,4)
+        part(panel,2.45,26.15,-3.45,3.3,13.8,1.5,"crimson")
+        part(panel,2.2,25.65,-3.76,1.65,14.25,.8,"stole")
+        arm,fore=side+"Arm",side+"ForeArm"
+        joint(arm,"Body",5.55,38.9,0,0,0,6)
+        part(arm,4.45,31.1,-1.85,3.8,8.3,4.5,"coat")
+        part(arm,4.25,36,-2.15,4.2,3.4,5.15,"crimson")
+        part(arm,4.55,31.1,-2.25,3.8,1.25,4.65,"hem")
+        joint(fore,arm,6.9,32,0)
+        part(fore,4.5,23.7,-2.9,5.45,8.9,6.85,"sleeve")
+        part(fore,4.98,22.7,2.05,5.1,7.6,2.35,"sleeve")
+        part(fore,4.35,21.9,-3.14,5.85,2.35,7.45,"hem")
+        part(fore,5.17,20.3,-2.2,3.75,2.6,4.7,"skin")
+        joint(side+"HandLocator",fore,7,20.7,-.45)
         leg=side+"Leg"
-        bone(leg,"Root",(sign*3.5,24,0))
-        box(leg,(span(.3,6),4,-2.8),(6,20,6),"skirt")
-        box(leg,(span(.55,6),2,-2.9),(6,4,6),"tabi")
-        box(leg,(span(.2,7),0,-4.3),(7,2,8),"sandal")
-        box(leg,(span(1.5,4),1.6,-3.5),(4,1,2),"plum")
-        bone(side+"Hakama","Body",(sign*4,24,0),[0,0,sign*3])
-        box(side+"Hakama",(span(.1,7),5,-4.1),(7,18,9),"skirt")
-        box(side+"Hakama",(span(4,2),6,-4.65),(2,16,1),"ribbon")
-        bone(side+"ObiTail","Body",(sign*2.2,24,4.5),[5,0,sign*8])
-        box(side+"ObiTail",(span(1,3),12,4.7),(3,11,2),"ribbon")
-    bone("BackHair","Head",(0,51,5),[4,0,0])
-    box("BackHair",(-5,32,5.5),(10,20,4),"hair")
-    box("BackHair",(-3,28,6.2),(6,5,3),"hair")
-    box("Head",(-4,48,6.5),(8,3,2),"ribbon")
-    bone("HairPin","Head",(5,53,1),[0,0,-14])
-    box("HairPin",(4,53,-.5),(5,1,1),"gold")
-    box("HairPin",(7,52,0),(2,3,2),"petal")
-    box("HairPin",(6.5,52.7,-.5),(3,2,2),"petal")
-    box("HairPin",(7.3,53,-.8),(1,1,1),"gold")
-    for i in range(2):
-        box("HairPin",(7.6+i,49-i,0),(1,3+i,1),"rope")
-        box("HairPin",(7.35+i,48-i,-.2),(1,2,1),"petal")
+        joint(leg,"Root",2.8,24,0)
+        part(leg,.05,3.7,-2.65,5.5,20.4,5.9,"skirt")
+        part(leg,.8,1.55,-2.5,4.5,3.5,5.5,"tabi")
+        part(leg,.57,0,-3.4,5.1,1.6,7.1,"sandal")
+        part(leg,1.4,1.15,-3.05,3.2,.85,1.65,"bow")
+        skirt=side+"Hakama"
+        joint(skirt,"Body",1.9,24,0,0,0,4)
+        part(skirt,-.15,5.6,-3.96,5.9,18.15,7.95,"skirt")
+        part(skirt,4.85,4.6,-3.5,1.85,10.9,6.9,"skirt")
+        part(skirt,1.25,5.35,-4.02,1.2,16.55,.85,"crimson")
+        part(skirt,4.2,6.5,-3.87,1.15,13.8,1.15,"crimson")
+        tail=side+"ObiTail"
+        joint(tail,"Body",2,24,4,8,0,12)
+        part(tail,.5,13.8,4.2,2.7,10.4,1,"stole")
+    # A gilt comb with an open fan silhouette and a tiny flower of white enamel.
+    bone("Comb","Head",(0,55,-4.2),(-6,0,0))
+    box("Comb",(-3.25,54.2,-5.85),(6.5,1,1.2),"filigree")
+    for n,angle in enumerate((-47,-25,0,25,47)):
+        rib="CombRay"+str(n)
+        bone(rib,"Comb",(0,54.3,-5.3),(0,0,angle))
+        h=4.0+(2-abs(n-2))*.65
+        box(rib,(-.27,54.35,-5.65),(.54,h,1),"filigree")
+        box(rib,(-.55,53.95+h,-5.85),(1.1,.85,1.1),"petal")
+    box("Comb",(-1.35,54.55,-6.18),(2.7,1.4,.72),"filigree")
+    box("Comb",(-.52,54.8,-6.56),(1.04,1.1,.68),"petal")
     return m
 
 
@@ -191,7 +177,7 @@ def save():
         files[path]=(json.dumps(data,ensure_ascii=False,indent=2)+"\n").encode("utf8")
     prop={"height_scale":.5,"width_scale":.5,"free":True,"extra_animation":{"extra0":"祈愿 · Prayer"}}
     put("ysm.json",{"spec":2,"metadata":{"name":"守樱巫女 · Shrine Keeper","authors":[{"name":"Sakura Bloom","role":"Model & art"}],
-                "license":{"type":"All Rights Reserved"},"tips":"樱枝簪、绯袴与组纽的神社守望者。"},
+                "license":{"type":"All Rights Reserved"},"tips":"银发碧瞳的守樱巫女，佩金扇栉，着梅绣绯袴。"},
                     "properties":prop,"files":{"player":{"model":{"main":"models/main.json","arm":"models/arm.json"},
                     "animation":{"main":"animations/main.animation.json"},"texture":["textures/keeper.png"]}}})
     put("models/main.json",m.geometry("shrine_maiden",m.bones))
