@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
 import net.minecraft.server.level.*;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.*;
@@ -19,8 +20,23 @@ import java.util.EnumSet;
 public final class ShrineMaiden extends AbstractVillager {
     private BlockPos sanctuary;
     private float prayerYaw;
+    private float lastPrayerPose;
+    private float prayerPose;
     private long restocked = -1;
     public ShrineMaiden(EntityType<? extends ShrineMaiden> type, Level level) { super(type,level); }
+
+    @Override public void tick() {
+        super.tick();
+        if (level().isClientSide) {
+            lastPrayerPose = prayerPose;
+            prayerPose = Mth.approach(prayerPose, isShiftKeyDown() ? 1F : 0F, .08F);
+        }
+    }
+
+    float prayerPose(float partialTick) {
+        float progress = Mth.lerp(Mth.clamp(partialTick, 0F, 1F), lastPrayerPose, prayerPose);
+        return progress * progress * (3F - 2F * progress);
+    }
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
         goalSelector.addGoal(1,new PanicGoal(this,1.2));

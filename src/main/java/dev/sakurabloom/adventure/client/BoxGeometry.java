@@ -16,7 +16,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.HashMap;
 
-/** Bakes the box-UV geometry shared by spirit models and the keeper's YSM pack. */
+/** Bakes the box-UV geometry of spirit models. */
 public final class BoxGeometry {
     private BoxGeometry() {}
 
