@@ -2,6 +2,9 @@ package dev.sakurabloom.adventure.realm;
 
 import com.mojang.authlib.GameProfile;
 import dev.sakurabloom.SakuraBloom;
+import dev.sakurabloom.adventure.shrine.ShrineAdventure;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -36,6 +39,8 @@ public final class IntersticeGameTests {
             var mobs = biome.value().getMobSettings();
             test.assertTrue(mobs.getMobs(MobCategory.MONSTER).isEmpty() == (i == 0), "Unexpected hostile spawn list in "+districts[i]);
             test.assertTrue(mobs.getMobs(MobCategory.CREATURE).isEmpty() == (i == 3), "Unexpected friendly spawn list in "+districts[i]);
+            test.assertFalse(mobs.getMobs(MobCategory.CREATURE).unwrap().stream().anyMatch(s -> s.type == ShrineAdventure.MAIDEN.get()),
+                "A shrine maiden can spawn naturally in " + districts[i]);
         }
         var heights = new java.util.HashSet<Integer>();
         int intact = 0, broken = 0;
@@ -60,6 +65,27 @@ public final class IntersticeGameTests {
         }
         test.assertTrue(heights.size()>=4 && intact>0 && broken>0, "Missing elevation or broken passages");
         test.succeed();
+    }
+
+    @GameTest(template = "clearing")
+    public static void maidensLiveInOverworldShrines(GameTestHelper test) {
+        for (String wood : new String[]{"cherry", "shidare", "yae", "yamazakura"}) {
+            assertResident(test, "shrine/" + wood, "shrine_maiden");
+        }
+        for (String district : new String[]{"lantern", "moonlit", "vermilion", "ashen"}) {
+            String resident = district.equals("lantern") ? "lantern_wisp" : "veil_sentinel";
+            assertResident(test, "interstice/" + district + "_keep", resident);
+            assertResident(test, "interstice/" + district + "_sanctum", resident);
+        }
+        test.succeed();
+    }
+
+    private static void assertResident(GameTestHelper test, String template, String mob) {
+        var structure = test.getLevel().getStructureManager().get(SakuraBloom.id(template)).orElseThrow();
+        var residents = structure.save(new CompoundTag()).getList("entities", Tag.TAG_COMPOUND);
+        test.assertTrue(residents.size() == 1
+                && residents.getCompound(0).getCompound("nbt").getString("id").equals(SakuraBloom.id(mob).toString()),
+            "Expected one " + mob + " in " + template);
     }
 
     @GameTest(template = "clearing", timeoutTicks = 400)

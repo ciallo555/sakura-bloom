@@ -30,7 +30,8 @@ final class Invocation {
             case VERMILION -> CORAL;
             case ASHEN -> LILAC;
         };
-        double x = altar.getX() + .5, y = altar.getY() + .75, z = altar.getZ() + .5;
+        double x = altar.getX() + .5, z = altar.getZ() + .5;
+        double y = altar.getY() + InvocationAltar.SURFACE_HEIGHT + 1.0 / 16.0;
         if (age == DURATION) {
             for (int i = 0; i < 40; i++) {
                 double angle = i * Math.PI / 20;

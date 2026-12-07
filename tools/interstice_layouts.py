@@ -1,9 +1,6 @@
 """Build the interlocking streets and four rooftop sanctums for the Interstice."""
-import gzip
-from io import BytesIO
-
-from nbtlib import Byte, Compound, Double, File, Float, Int, List, String
-from generate_resources import CORE_OUTPUT, MOD
+from nbtlib import Byte, Compound, Double, Float, Int, List, String
+from generate_resources import MOD
 from generate_shrines import Blueprint, THEMES, reward_chest
 from timber_architecture import roof, tatami, wall
 
@@ -257,18 +254,13 @@ def build_quarters():
             b.save(f"interstice/{theme}_quarter_{variant}", (32,24,32))
 
 
-def resident(template, mob):
+def add_resident(b, theme, x, y, z):
     """SinglePoolElement clips entities against the currently generating chunk."""
-    path=CORE_OUTPUT/f"data/{MOD}/structure/{template}.nbt"
-    f=File.load(path,gzipped=True)
-    x,y,z=19,24,17
-    f["entities"]=List[Compound]([Compound({
+    mob = "lantern_wisp" if theme == "lantern" else "veil_sentinel"
+    b.entities.append(Compound({
         "pos":List[Double]([x+.5,float(y),z+.5]), "blockPos":List[Int]([x,y,z]),
         "nbt":Compound({"id":String(M+mob), "Rotation":List[Float]([90.,0.]),"PersistenceRequired":Byte(1)}),
-    })])
-    out=BytesIO()
-    f.write(out)
-    path.write_bytes(gzip.compress(out.getvalue(),mtime=0))
+    }))
 
 
 def build_sanctums():
@@ -319,6 +311,5 @@ def build_sanctums():
             for x in (9,22):
                 for z in (11,12,19,20):
                     b.fill((x,24,z),(x,26,z),MC+"bookshelf")
-        name=f"interstice/{theme}_sanctum"
-        b.save(name,(32,48,32))
-        resident(name, "shrine_maiden" if theme=="lantern" else "veil_sentinel")
+        add_resident(b, theme, 19, 24, 17)
+        b.save(f"interstice/{theme}_sanctum",(32,48,32))

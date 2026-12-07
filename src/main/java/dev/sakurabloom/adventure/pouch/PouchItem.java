@@ -49,6 +49,5 @@ public final class PouchItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("pouch.sakura_bloom.capacity", columns, rows, layout(stack).pieces().size()).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("pouch.sakura_bloom.wear").withStyle(ChatFormatting.GRAY));
     }
 }

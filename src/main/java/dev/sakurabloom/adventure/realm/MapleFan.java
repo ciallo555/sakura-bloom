@@ -15,24 +15,16 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-
-import java.util.List;
 
 final class MapleFan extends Item {
     private static final String RETURN = "sakura_bloom:fan_return";
     private static final BlockPos LEGACY_ENTRANCE = new BlockPos(47, 57, 47);
 
     MapleFan(Properties properties) { super(properties); }
-
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.sakura_bloom.kamikakushi.hint").withStyle(net.minecraft.ChatFormatting.GRAY));
-    }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {

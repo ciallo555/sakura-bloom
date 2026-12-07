@@ -1,8 +1,6 @@
 """Four Japanese castle compounds for the boss sites in the Interstice."""
-from nbtlib import Byte, Compound, Double, Float, Int, List, String
-
 from generate_shrines import Blueprint, reward_chest
-from interstice_layouts import MC, M, THEMES_BY_NAME, beam, floor, ladder, post, trim
+from interstice_layouts import MC, M, THEMES_BY_NAME, add_resident, beam, floor, ladder, post, trim
 from timber_architecture import close_eaves, hanging_cloth, roof, wall
 
 
@@ -246,10 +244,5 @@ def build_keeps():
         keep(b,t,theme)
         bailey(b,t,theme)
         approach_stairs(b,t)
-        x,y,z=20,15,28
-        mob="shrine_maiden" if theme=="lantern" else "veil_sentinel"
-        b.entities.append(Compound({
-            "pos":List[Double]([x+.5,float(y),z+.5]),"blockPos":List[Int]([x,y,z]),
-            "nbt":Compound({"id":String(M+mob),"Rotation":List[Float]([90.,0.]),"PersistenceRequired":Byte(1)}),
-        }))
+        add_resident(b, theme, 20, 15, 28)
         b.save("interstice/"+theme+"_keep",(59,55,59))

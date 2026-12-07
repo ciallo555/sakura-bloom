@@ -1,8 +1,7 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "sakura_bloom:block/template_invocation_altar",
   "textures": {
     "side": "sakura_bloom:block/moonlit_altar_side",
-    "top": "sakura_bloom:block/moonlit_altar_top",
-    "bottom": "minecraft:block/polished_deepslate"
+    "top": "sakura_bloom:block/moonlit_altar_top"
   }
 }

@@ -15,37 +15,67 @@ def flower(d,x,y,p):
     d.point((x,y),fill=p[-1])
 
 
-def crest(d,x,y,i,p):
-    if i==0: flower(d,x,y,p)
-    if i==1:
-        d.arc((x-4,y-4,x+3,y+2),40,210,fill=p[-2],width=2)
-        d.line((x-2,y+3,x+2,y+3),fill=p[-1])
-    if i==2:
-        d.line([(x-4,y+1),(x-1,y-2),(x+2,y-2),(x+4,y+1)],fill=p[-1],width=2)
-        d.line((x-3,y-4,x+3,y-4),fill=p[-2]);d.point((x,y+1),fill=p[-2])
-    if i==3:
-        d.line([(x-3,y),(x,y-3),(x+3,y),(x,y+3),(x-3,y)],fill=p[-1]);d.point((x,y),fill=p[-2])
+# A wick in a lamp, a breaking wave, a bridge, and a faceted bronze mirror.
+# The eight-pixel inlay occupies the little raised tray in the middle.
+ALTAR_INLAYS = (
+    ("........", "....+...", "...+#...", "..+#+...", "...#+...", ".++++++.", "..++++..", "........"),
+    ("........", "...+#+..", "..++....", ".++...+.", ".++..++.", "..++++..", ".+....+.", "........"),
+    ("........", "..++++..", ".++..++.", "++....++", ".+....+.", ".+.++.+.", ".+....+.", "........"),
+    ("........", "...++...", "..+##+..", ".+#..++.", ".++..++.", "..++++..", "...++...", "........"),
+)
 
 
-def altar_skin(i,face):
-    p=FAMILIES[i]
-    im=Image.new("RGB",(32,32),p[0]);d=ImageDraw.Draw(im)
-    if face=="top":
-        for j,col in ((1,p[2]),(3,GOLD[1]),(6,p[1])):
-            d.rectangle((j,j,31-j,31-j),outline=col)
-        for x in (5,26):
-            for y in (5,26):d.rectangle((x-1,y-1,x+1,y+1),fill=GOLD[2])
-        d.ellipse((7,7,24,24),fill=p[1],outline=p[3])
-        d.ellipse((9,9,22,22),outline=GOLD[1])
-        crest(d,16,16,i,p)
+def altar_skin(family, face):
+    p = FAMILIES[family]
+    image = Image.new("RGB", (16, 16), p[1])
+    d = ImageDraw.Draw(image)
+    if face == "top":
+        # Lacquer around the central inlay. Brass shoes wrap the four corners.
+        for y in (2, 5, 10, 13):
+            d.line((1, y, 14, y), fill=p[2])
+        d.rectangle((1, 2, 14, 13), outline=p[0])
+        for x, dx in ((0, 1), (15, -1)):
+            for y, dy in ((1, 1), (14, -1)):
+                d.line((x, y, x + 2 * dx, y), fill=GOLD[2])
+                d.line((x, y, x, y + 2 * dy), fill=GOLD[2])
+                d.point((x + dx, y + dy), fill=GOLD[3])
+        d.rectangle((4, 4, 11, 11), fill=p[0], outline=p[2])
+        for y, row in enumerate(ALTAR_INLAYS[family], 4):
+            for x, pixel in enumerate(row, 4):
+                if pixel != ".":
+                    d.point((x, y), fill=p[5] if pixel == "#" else p[4])
     else:
-        for a,b,col in ((1,3,p[2]),(4,5,p[1]),(7,24,p[1]),(26,27,p[3]),(29,30,p[1])):
-            d.rectangle((0,a,31,b),fill=col)
-        for x in range(-8,40,8):
-            d.line([(x,16),(x+4,11),(x+8,16),(x+4,21),(x,16)],fill=p[2])
-        d.ellipse((9,9,22,22),fill=p[0],outline=GOLD[1])
-        crest(d,16,16,i,p)
-    return im
+        # Side UVs follow block height. Keep the top moulding bright and the
+        # apron dark so the overhang is legible at inventory scale.
+        for y, color in ((5, p[3]), (6, p[3]), (7, p[1]), (8, p[0]), (12, p[2]), (13, p[0])):
+            d.line((0, y, 15, y), fill=color)
+        for x in (0, 1, 14, 15):
+            d.line((x, 6, x, 7), fill=GOLD[2])
+        for x in (2, 5, 10, 13):
+            d.line((x, 9, x, 11), fill=p[2])
+            d.point((x, 9), fill=p[3])
+        for x in (3, 7, 8, 12):
+            d.point((x, 8), fill=GOLD[1])
+    return image
+
+
+def altar_model():
+    from generate_resources import box
+    parts = [
+        box((1, 0, 2), (15, 2, 14), "stone"),
+        box((2, 2, 3), (14, 3, 13), "side", "stone"),
+    ]
+    for x in (2, 11):
+        for z in (3, 10):
+            parts.append(box((x, 3, z), (x + 3, 7, z + 3), "side"))
+    parts.extend((
+        box((1, 7, 2), (15, 8, 14), "side"),
+        box((0, 8, 1), (16, 10, 15), "side", "top"),
+        box((4, 10, 4), (12, 11, 12), "side", "top"),
+    ))
+    return {"parent": "minecraft:block/block",
+            "textures": {"particle": "#side", "stone": "minecraft:block/polished_deepslate"},
+            "elements": parts}
 
 
 def offering_wood(part):

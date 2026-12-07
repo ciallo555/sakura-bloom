@@ -1,7 +1,6 @@
 package dev.sakurabloom.adventure.combat;
 
 import dev.sakurabloom.SakuraBloom;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -11,23 +10,16 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import dev.sakurabloom.BloomContent;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
-import java.util.List;
 
 final class RitualSeal extends Item {
     private final Sanctum theme;
     RitualSeal(Sanctum theme) {
         super(new Properties().stacksTo(16));
         this.theme = theme;
-    }
-
-    @Override public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("ritual.sakura_bloom.hint").withStyle(ChatFormatting.GRAY));
     }
 
     @Override public InteractionResult useOn(UseOnContext ctx) {
@@ -51,7 +43,7 @@ final class RitualSeal extends Item {
         }
         var boss = theme.guardian.get().create(server);
         if (boss == null) return InteractionResult.FAIL;
-        boss.moveTo(pos.getX()+0.5, pos.getY()+1, pos.getZ()+0.5, 0, 0);
+        boss.moveTo(pos.getX()+0.5, pos.getY()+InvocationAltar.SURFACE_HEIGHT, pos.getZ()+0.5, 0, 0);
         if (!server.noCollision(boss)) return InteractionResult.FAIL;
         boss.beginInvocation(pos);
         if (!server.addFreshEntity(boss)) return InteractionResult.FAIL;

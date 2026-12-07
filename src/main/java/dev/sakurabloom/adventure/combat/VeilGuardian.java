@@ -136,7 +136,7 @@ public final class VeilGuardian extends Monster {
         if (bar == null || !(level() instanceof ServerLevel server)) return;
         bar.setProgress(getHealth() / getMaxHealth());
         if (altar != null && (position().distanceToSqr(Vec3.atCenterOf(altar)) > 27*27 || getY() < altar.getY()-5)) {
-            teleportTo(altar.getX()+.5, altar.getY()+1, altar.getZ()+.5);
+            teleportTo(altar.getX()+.5, altar.getY()+InvocationAltar.SURFACE_HEIGHT, altar.getZ()+.5);
             charge = 0;
             recovery = 40;
         }

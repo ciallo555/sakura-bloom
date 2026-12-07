@@ -1,12 +1,9 @@
 package dev.sakurabloom.adventure.combat;
 
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.*;
-import java.util.List;
 
 final class RelicBlade extends SwordItem {
     private final Sanctum theme;
@@ -26,9 +23,5 @@ final class RelicBlade extends SwordItem {
             }
         }
         return super.hurtEnemy(stack, target, wielder);
-    }
-
-    @Override public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable(getDescriptionId()+".effect").withStyle(ChatFormatting.GRAY));
     }
 }

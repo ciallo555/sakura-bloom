@@ -104,6 +104,14 @@ public final class SpiritJourneyTest {
         var pos = origin.offset(29,15,24);
         test.assertTrue(level.getBlockState(pos).is(theme.altar.get()), "Missing natural altar at "+pos);
         test.assertTrue(level.getBlockState(pos.below()).isFaceSturdy(level,pos.below(),Direction.UP),"Floating central altar");
+        for (var variant : Sanctum.values()) {
+            var state = variant.altar.get().defaultBlockState();
+            var top = state.getShape(level, pos).clip(Vec3.atBottomCenterOf(pos).add(0, 2, 0), Vec3.atBottomCenterOf(pos), pos);
+            test.assertTrue(top != null && top.getLocation().y == pos.getY() + 11.0 / 16, "Seal tray outline height: "+variant);
+            var under = Vec3.atBottomCenterOf(pos).add(0, 5.0 / 16, -1);
+            test.assertTrue(state.getCollisionShape(level, pos).clip(under, under.add(0, 0, 2), pos) == null,
+                "Clear space between altar legs: "+variant);
+        }
         for (var block : BlockPos.betweenClosed(origin.offset(12,15,8), origin.offset(46,25,36))) {
             test.assertFalse(level.getBlockEntity(block) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity,
                 "Unexpected chest inside the main keep");
@@ -143,6 +151,7 @@ public final class SpiritJourneyTest {
             test.assertTrue(theme.seal.get().useOn(ctx).consumesAction(),"Four lit lanterns failed to summon at "+pos);
             var guardians = level.getEntitiesOfClass(VeilGuardian.class, new AABB(pos).inflate(6),e->e.theme==theme);
             test.assertTrue(guardians.size()==1 && ctx.getItemInHand().getCount()==1, "Summon must cost one seal for one boss");
+            test.assertTrue(guardians.getFirst().getY() == pos.getY() + 11.0 / 16, "Guardian must appear on the seal tray");
             test.assertFalse(theme.seal.get().useOn(ctx).consumesAction(),"Duplicate guardian");
             guardians.forEach(VeilGuardian::discard);
         } finally {

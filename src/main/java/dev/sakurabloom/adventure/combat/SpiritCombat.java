@@ -29,8 +29,8 @@ public final class SpiritCombat {
     public static final DeferredHolder<EntityType<?>, EntityType<VeilGuardian>> SENTINEL = makeGuardian("veil_sentinel", null, false);
 
     static DeferredHolder<Block, Block> makeAltar(String id) {
-        var block = BLOCKS.register(id + "_altar", () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.REINFORCED_DEEPSLATE)
-            .strength(-1.0F, 3600000.0F).lightLevel(state -> 7).noLootTable()));
+        var block = BLOCKS.<Block>register(id + "_altar", () -> new InvocationAltar(BlockBehaviour.Properties.ofFullCopy(Blocks.REINFORCED_DEEPSLATE)
+            .noOcclusion().strength(-1.0F, 3600000.0F).lightLevel(state -> 7).noLootTable()));
         ITEMS.registerSimpleBlockItem(block);
         return block;
     }

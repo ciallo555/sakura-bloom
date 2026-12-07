@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 from adventure_sprites import sprite
-from interstice_art import altar_skin
+from interstice_art import altar_model, altar_skin
 from spirit_models import guardian
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,12 +30,6 @@ EFFECTS = [
     [("+50%% 游泳速度", "+50%% swim speed"), ("+1.5 方块交互距离", "+1.5 block interaction range")],
     [("+3 攻击伤害", "+3 attack damage"), ("+12%% 攻击速度", "+12%% attack speed")],
     [("+8 最大生命值", "+8 max health"), ("+25%% 击退抗性", "+25%% knockback resistance")],
-]
-BLADE_EFFECTS = [
-    ("命中时有 35%% 概率点燃目标 4 秒并回复 1 点生命", "35%% on hit to ignite for 4s and heal 1 health"),
-    ("命中时有 35%% 概率减速目标并使自身加速", "35%% on hit to slow the target and gain Speed"),
-    ("命中时有 35%% 概率削弱目标并获得短暂力量", "35%% on hit to weaken the target and briefly gain Strength"),
-    ("命中时有 35%% 概率施加 3 秒凋零 II", "35%% on hit to inflict Wither II for 3s"),
 ]
 
 
@@ -68,6 +62,7 @@ def craft(result, pattern, ingredients):
 
 
 def generate():
+    dump(ASSETS/"models/block/template_invocation_altar.json", altar_model())
     locales=[{},{}]
     def lang(key,zh,en):
         for strings,text in zip(locales,(zh,en)): strings[key]=text
@@ -81,7 +76,6 @@ def generate():
             dump(ASSETS/f"models/item/{id_}.json",{"parent":parent,"textures":{"layer0":MOD+"item/"+id_}})
             img(ASSETS/f"textures/item/{id_}.png",sprite(kind,i))
         for n,pair in enumerate(EFFECTS[i],1): lang(f"item.sakura_bloom.{charm}.effect.{n}",*pair)
-        lang(f"item.sakura_bloom.{family}_blade.effect",*BLADE_EFFECTS[i])
         altar=family+"_altar"
         lang("block.sakura_bloom."+altar,cn+"降灵台",en+" Invocation Altar")
         lang(f"entity.sakura_bloom.{family}_guardian",boss,eb)
@@ -89,8 +83,8 @@ def generate():
         for face in ("top","side"):
             stone=altar_skin(i,face)
             img(ASSETS/f"textures/block/{altar}_{face}.png",stone)
-        dump(ASSETS/f"models/block/{altar}.json",{"parent":"minecraft:block/cube_bottom_top","textures":{
-            "side":MOD+"block/"+altar+"_side","top":MOD+"block/"+altar+"_top","bottom":"minecraft:block/polished_deepslate"}})
+        dump(ASSETS/f"models/block/{altar}.json",{"parent":MOD+"block/template_invocation_altar","textures":{
+            "side":MOD+"block/"+altar+"_side","top":MOD+"block/"+altar+"_top"}})
         dump(ASSETS/f"models/item/{altar}.json",{"parent":MOD+"block/"+altar})
         dump(ASSETS/f"blockstates/{altar}.json",{"variants":{"":{"model":MOD+"block/"+altar}}})
         part=MOD+family+"_shard"
@@ -115,8 +109,6 @@ def generate():
              pool(stack(heart,1,2)),pool(stack(MOD+family+"_blade"))]})
     lang("entity.sakura_bloom.veil_sentinel","巡殿傀","Sanctum Sentinel")
     guardian("veil")
-    lang("ritual.sakura_bloom.hint","双手空着点亮主殿祭台四周的花见灯，再持印右键祭台。",
-         "With both hands empty, light the four Hanami Lanterns around the altar in the main keep, then use the seal on it.")
     for code, zh, en in [
         ("location","此印只回应隙间对应城郭的主殿祭台。","This seal answers only at the matching main keep in the Interstice."),
         ("peaceful","和平难度下，守护者仍在沉睡。","The guardian sleeps on Peaceful difficulty."),
