@@ -1,7 +1,8 @@
 {
   "parent": "sakura_bloom:block/template_invocation_altar",
   "textures": {
+    "top": "sakura_bloom:block/lantern_altar_top",
     "side": "sakura_bloom:block/lantern_altar_side",
-    "top": "sakura_bloom:block/lantern_altar_top"
+    "tray": "sakura_bloom:block/lantern_altar_tray"
   }
 }

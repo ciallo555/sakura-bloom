@@ -19,146 +19,180 @@ def render(rows, family, ramp=None):
     return pixel_sprite(palette, [line.replace("-", "") for line in rows.split()])
 
 
+# The materials have their own inks. Ivory, aged bronze, charcoal and shell
+# accents carry the object's form alongside each district's lacquer colours.
 SHARDS = (
-    # A jagged chunk of amber with a carbonised wick trapped in the middle.
-    """-
-       ........mmm
-       ......mpllls
-       .....mplpwlpmo
-       ....mpplwwpppo
-       ...mplllpppmms
-       ...plllppkmmmo
-       ..mplpppkbppmmo
-       ..plpppkkpppmmo
-       ..mppppkpppmms
-       ...mpppmppmmo
-       ...omppppmmo
-       .....ommmso
-       ......osso
-       -
-       -""",
-    # The flared lip, spiral and chipped lower edge belong to the same shell.
-    """-
-       .........ss
-       .......smpls
-       .....smplwwps
-       ....smplppplmo
-       ...smlpsssmplms
-       ..smlpslpmsmlmo
-       ..mplslllmsplmo
-       ..splsmmsmplpso
-       ...sppppmplpso
-       ....smplllpso
-       .....mlpmso
-       ....mllso
-       ....mms
-       -
-       -""",
-    # Overlapping lacquer scales still tied together by two rivets.
-    """-
-       .........sssss
-       .......smppppmo
-       ......smplppmmo
-       ......mwppmmgso
-       ...sssmppmmmsso
-       ..smllpmmsssso
-       ..mlppmsso...o
-       ..mpppmsssso
-       ..sgpmsmlppso
-       ...smmsmlpmmo
-       ....sssmpmmso
-       .......smmsso
-       ........ssoo
-       -
-       -""",
-    # A chipped crystal feather, with a dark shaft between two planar facets.
-    """-
-       ...........sss
-       ..........sllpo
-       .........swllmo
-       ........sllpmso
-       .......sllppso
-       ......sllm.mso
-       .....sllpmss
-       .....mppssmo
-       ....slmmmmo
-       ....ppmsso
-       ...smsoo
-       ...mso
-       ..sso
-       ..s
-       -""",
+    # A torn amber nugget. The coiled wick is visible through the broad cut face.
+    (
+        {"o": "#4b352e", "s": "#8e4a28", "m": "#bf6225", "p": "#dd862d",
+         "l": "#efa941", "y": "#f8ca67", "w": "#ffe7aa", "k": "#392c32", "e": "#8a3b2e"},
+        """-
+           ....sssmmss
+           ...swwlllpms
+           ..swyyyllpmms
+           ..swyyylleeppms
+           .swyyllyeklypms
+           .sllplllkkllpps
+           ..sllpyykklppps
+           ..slllppkklppmo
+           ..sylppppkkmmso
+           .syllpmmmpkmms
+           .slllpppmmmso
+           ..smmmppmso
+           ....sssso
+           -
+           -""",
+    ),
+    # A side view of a tapered sea snail shell, with ivory ribs and an open flared lip.
+    (
+        {"o": "#293d4b", "s": "#365965", "m": "#508581", "p": "#7bb7a1",
+         "l": "#a9d5b6", "i": "#cccdaa", "w": "#fae8bd", "d": "#594e5b", "t": "#9d807e"},
+        """-
+           -
+           -
+           .........ssspp
+           .......sspplwlo
+           .....spplwlpwiso
+           ...splwlpwlwitto
+           .splwilpwlpwidto
+           ..wilmpwlpwiddoo
+           ...lmsmlmpwidooo
+           .....sssmpwidtoo
+           ......smplwitto
+           ....sppllswiio
+           ....slms...wo
+           .....s
+           -""",
+    ),
+    # A single lacquered scale with two lace holes, a ridged crown and an overlapping point.
+    (
+        {"o": "#442a37", "s": "#723043", "m": "#9e354b", "p": "#c94e4f",
+         "l": "#e57763", "h": "#ffb686", "g": "#ceb27b", "w": "#ffe4ab"},
+        """-
+           ...ssssssoooo
+           ..slhhllllllpo
+           ..slgoglpgogpo
+           ..smgolmpgolso
+           ..spppmmmpppmo
+           ..slhhllpppmmo
+           ..slpppppmmmmo
+           ..spppppmmmms
+           ...ppppmmlpso
+           ...slppmlpso
+           ....slllpsso
+           .....slpsso
+           ......spso
+           .......oo
+           -""",
+    ),
+    # A ragged flight feather. Thin air breaks separate its barbs from the pale central quill.
+    (
+        {"o": "#34344a", "s": "#53516c", "m": "#79798e", "p": "#9ea2ad",
+         "l": "#bed0cd", "w": "#ede7d7", "d": "#515d70"},
+        """-
+           ..........ssss
+           ........smpplwo
+           ......msppllwpo
+           .....splpmlwppo
+           .......pmlwlpso
+           ....smpplwlps
+           ...smppswlpps
+           ..sppsswlpmmms
+           ....spwlps
+           ..spmwlppmmso
+           ..smslpmmso
+           ...wlmso
+           ..lp
+           .lws
+           .s""",
+    ),
 )
 
 CORES = (
-    # A live flame around a wick, held in a small bronze oil cup.
-    """.........m
-       ........mp
-       .......mpls
-       .......plls
-       ....m.mplpm
-       ....mpmplpms
-       ...mplllpmmls
-       ...pllwllpplso
-       ...mplwwlllpso
-       ....mplwkppmo
-       .....mppksso
-       ...gghhhgggb
-       ....bggggbk
-       .....bggbk
-       ....bbggbbk
-       -""",
-    # A cool, round pearl in a broken dark-turquoise oyster cup.
-    """-
-       .......sssss
-       .....smlllppso
-       ....smwwlllpmso
-       ....mlwwllppmso
-       ...smlllppppmmso
-       ...smlpppppmmmso
-       ...smmppppmmmso
-       ..p.smmppmmms.ls
-       ..lp.ssmmmss.pls
-       ..mplppsssssllmo
-       ...mllllpplllmo
-       ....smmplllmso
-       .....osmmmmso
-       .......osso
-       -""",
-    # The growing horn has a banded root and a much darker inner curve.
-    """-
-       .............so
-       ............lso
-       ...........lps
-       ..........ppms
-       .........lpmso
-       ........lpmsso
-       .......lpmss
-       ......lppms
-       .....lpmmsso
-       ....lppmmso
-       ...lppmsso
-       ..bghhmms
-       ..kgghhgs
-       ...kgggk
-       ....kkk""",
-    # Two fractured planes of dark glass, with a stepped gap at the break.
-    """-
-       .........l
-       .......llp
-       .....llwpm...p
-       ...llwlpm..pps
-       ..lwllpm..mpps
-       ..plpmm..mppso
-       ..pmmmo.mppmso
-       ..mmso.mppmsso
-       ..mso.mppmsso
-       ..so.mppmsso
-       ....mpmmsso
-       ...spmsso
-       ...smso
-       ...so
-       -""",
+    # A clay oil lamp in profile: the wick burns at the spout and a curled handle rises on the right.
+    (
+        {"o": "#493337", "s": "#7f4037", "m": "#a75438", "p": "#e17e3d",
+         "l": "#efa951", "h": "#ffd374", "w": "#fff4bd", "k": "#45333b", "i": "#ebae75", "b": "#bd7152"},
+        """-
+           ....p
+           ...pl
+           ..pllp
+           ..plhlp....ss
+           .plhwhp...sbis
+           ..phwlp...s..s
+           ...ppk....msps
+           .iiiikbbiiipms
+           ..piiipbbbipps
+           ...sppmmmmpps
+           ....sbbmmmms
+           .....sbbbss
+           ......sss
+           .....sbbbs
+           -""",
+    ),
+    # An ivory pearl nested in the turquoise flutes of an open scallop.
+    (
+        {"o": "#293e50", "s": "#3d646a", "m": "#559889", "p": "#84bca4",
+         "l": "#c1d6ab", "h": "#d7ba9a", "k": "#9e8791", "i": "#e2d1ba", "w": "#fff3d4", "x": "#aa9fa5"},
+        """-
+           .....pss.ps
+           ...ppplssplps
+           ..spmllpplpmpps
+           .spmlplpmlpmlpo
+           .lpmplpmmlpmpso
+           .mpmplmhhhmppso
+           .spmpmiwwihmso
+           ..smmhwwiihkso
+           ...sshiihhxko
+           ..pplhihhxkkpl
+           ..mlpmmxkkmpmo
+           ...sppplllppo
+           ....smmpppso
+           ......ssso
+           -""",
+    ),
+    # A hooked oni horn, with a hollow ivory fracture across its severed base.
+    (
+        {"o": "#482f3e", "s": "#713747", "m": "#9a444d", "p": "#c15a50",
+         "l": "#d68263", "h": "#f2bd85", "w": "#ffdc9f", "k": "#704546"},
+        """-
+           ..........ssss
+           .......ssplllmo
+           ......spllmms..o
+           .....splmss
+           ....spps
+           ....spmso
+           ....slpmo
+           ....slpmso
+           ...spllpmso
+           ..sllplmmsso
+           ..swwhllmmsso
+           ..hwhhwwhhmso
+           ..whkkkhwhso
+           ...hhkkhho
+           ....hhhh""",
+    ),
+    # A broken bronze mirror: a partial circular rim surrounds a face cracked through its patina.
+    (
+        {"o": "#393443", "k": "#5e4c4c", "b": "#997456", "g": "#d1a268",
+         "h": "#fae1a4", "d": "#425068", "s": "#59637a", "m": "#778398", "p": "#97a9b6", "l": "#bfd5d2", "w": "#edead8"},
+        """-
+           .....bbgggg
+           ...bghhhghhg
+           ..bghplllmp
+           ..ghplllpmd
+           .bhpllplmsd..m
+           .bglwplmsdmmd
+           .bhplpmsdmpd
+           .bglpmsdppd..g
+           .bbpppdmddd.bb
+           ..bgmmdmssmgb
+           ..bggsdmspgb
+           ...bggddmgb
+           ....bbgggb
+           ......bbb
+           -""",
+    ),
 )
 
 # The stamp silhouettes also identify their district: lantern, boat, bridge and mirror.
@@ -445,7 +479,10 @@ POUCHES = (
 
 
 def sprite(kind, family):
-    designs = {"shard": SHARDS, "core": CORES, "seal": SEALS, "blade": BLADES, "charm": CHARMS}
+    if kind in ("shard", "core"):
+        palette, rows = (SHARDS if kind == "shard" else CORES)[family]
+        return pixel_sprite(palette, [line.replace("-", "") for line in rows.split()])
+    designs = {"seal": SEALS, "blade": BLADES, "charm": CHARMS}
     return render(designs[kind][family], family)
 
 

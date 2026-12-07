@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 from adventure_sprites import sprite
-from interstice_art import altar_model, altar_skin
+from interstice_art import altar_model, altar_skin, altar_stone
 from spirit_models import guardian
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,8 +61,23 @@ def craft(result, pattern, ingredients):
          "key":{letter:{"item":item} for letter,item in ingredients.items()},"result":{"id":MOD+result}})
 
 
-def generate():
+def generate_altars():
     dump(ASSETS/"models/block/template_invocation_altar.json", altar_model())
+    img(ASSETS/"textures/block/invocation_altar_stone.png", altar_stone())
+    for i, family in enumerate(FAMILIES):
+        altar = family[0] + "_altar"
+        textures = {}
+        for face in ("top", "side", "tray"):
+            name = f"{altar}_{face}"
+            img(ASSETS/f"textures/block/{name}.png", altar_skin(i, face))
+            textures[face] = MOD + "block/" + name
+        dump(ASSETS/f"models/block/{altar}.json", {
+            "parent": MOD + "block/template_invocation_altar", "textures": textures,
+        })
+
+
+def generate():
+    generate_altars()
     locales=[{},{}]
     def lang(key,zh,en):
         for strings,text in zip(locales,(zh,en)): strings[key]=text
@@ -80,11 +95,6 @@ def generate():
         lang("block.sakura_bloom."+altar,cn+"降灵台",en+" Invocation Altar")
         lang(f"entity.sakura_bloom.{family}_guardian",boss,eb)
         guardian(family)
-        for face in ("top","side"):
-            stone=altar_skin(i,face)
-            img(ASSETS/f"textures/block/{altar}_{face}.png",stone)
-        dump(ASSETS/f"models/block/{altar}.json",{"parent":MOD+"block/template_invocation_altar","textures":{
-            "side":MOD+"block/"+altar+"_side","top":MOD+"block/"+altar+"_top"}})
         dump(ASSETS/f"models/item/{altar}.json",{"parent":MOD+"block/"+altar})
         dump(ASSETS/f"blockstates/{altar}.json",{"variants":{"":{"model":MOD+"block/"+altar}}})
         part=MOD+family+"_shard"

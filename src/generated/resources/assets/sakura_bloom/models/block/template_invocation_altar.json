@@ -2,7 +2,7 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "#side",
-    "stone": "minecraft:block/polished_deepslate"
+    "stone": "sakura_bloom:block/invocation_altar_stone"
   },
   "elements": [
     {
@@ -599,12 +599,12 @@
         },
         "up": {
           "uv": [
-            4,
-            4,
-            12,
-            12
+            0,
+            0,
+            16,
+            16
           ],
-          "texture": "#top"
+          "texture": "#tray"
         },
         "down": {
           "uv": [
